@@ -1,0 +1,18 @@
+# build output
+bin/
+obj/
+.vs/
+*.user
+*.aps
+
+# local leftovers
+*.bak
+*.log
+
+# never commit anything from the game itself
+*.AGG
+*.agg
+*.EXE
+*.exe
+*.ICN
+*.icn

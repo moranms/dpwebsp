@@ -1,0 +1,15 @@
+#include <windows.h>
+#include "src/resource.h"
+
+IDD_JOIN DIALOGEX 0, 0, 236, 92
+STYLE DS_MODALFRAME | DS_CENTER | DS_SETFOREGROUND | WS_POPUP | WS_CAPTION | WS_SYSMENU
+EXSTYLE WS_EX_TOPMOST
+CAPTION "Join a network game"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT           "Host address (IP or name, optionally :port).\nLeave empty to search the local network.", IDC_INFO, 8, 8, 220, 20
+    EDITTEXT        IDC_ADDR, 8, 34, 220, 14, ES_AUTOHSCROLL
+    LTEXT           "", -1, 8, 54, 220, 8
+    DEFPUSHBUTTON   "Search", IDOK, 118, 70, 52, 15
+    PUSHBUTTON      "Cancel", IDCANCEL, 176, 70, 52, 15
+END

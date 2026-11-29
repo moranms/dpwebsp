@@ -1,0 +1,14 @@
+Windows Registry Editor Version 5.00
+
+; Manual alternative to "regsvr32 /n /i:ipx dpwebsp.dll".
+; Adds the IPX DirectPlay entry that Windows Vista+ no longer has, pointing at
+; dpwebsp.dll. EDIT "Path" first (double backslashes). Undo with ipx-remove.reg.
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\DirectPlay\Service Providers\IPX Connection For DirectPlay]
+"Guid"="{685BC400-9D2C-11CF-A9CD-00AA006886E3}"
+"Path"="C:\\GOG Games\\HoMM 2 Gold\\dpwebsp.dll"
+"DescriptionA"="IPX Connection For DirectPlay"
+"DescriptionW"="IPX Connection For DirectPlay"
+"dwReserved1"=dword:00000000
+"dwReserved2"=dword:00000000
+"dpwebsp_Created"=dword:00000001

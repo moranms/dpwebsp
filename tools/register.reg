@@ -1,0 +1,14 @@
+Windows Registry Editor Version 5.00
+
+; Manual alternative to "regsvr32 dpwebsp.dll".
+; EDIT "Path" to the full location of dpwebsp.dll (double backslashes), then
+; double-click this file. WOW6432Node = where 32-bit DirectPlay looks on
+; 64-bit Windows.
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\DirectPlay\Service Providers\Internet Lobby (WebSocket) for DirectPlay]
+"Guid"="{E3945F72-6E05-41F3-AA57-C4ABA3EDF265}"
+"Path"="C:\\GOG Games\\HoMM 2 Gold\\dpwebsp.dll"
+"DescriptionA"="Internet Lobby (WebSocket) for DirectPlay"
+"DescriptionW"="Internet Lobby (WebSocket) for DirectPlay"
+"dwReserved1"=dword:00000000
+"dwReserved2"=dword:00000000

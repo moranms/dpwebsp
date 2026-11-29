@@ -1,0 +1,7 @@
+; dpwebsp.def - exports for the DirectPlay service provider
+; SPInit is what DirectPlay calls; the rest are for regsvr32.
+EXPORTS
+    SPInit
+    DllRegisterServer   PRIVATE
+    DllUnregisterServer PRIVATE
+    DllInstall          PRIVATE

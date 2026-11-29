@@ -1,0 +1,8 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="dpwebsp.vcxproj" Id="5fa6ca79-891a-4055-bd30-bc09018205d2" />
+  <Project Path="dpproxy.vcxproj" Id="5cf18805-7c21-4bf6-a4c9-e039b2094b80" />
+  <Project Path="dptest.vcxproj" Id="52129c34-f6db-43a8-a7d0-e08f4b546a84" />
+</Solution>

@@ -1,0 +1,12 @@
+; dpproxy.def - same exports and ordinals as the real dplayx.dll
+; (dplay.dll only needs DirectPlayCreate and DirectPlayEnumerate by name).
+EXPORTS
+    DirectPlayCreate        @1
+    DirectPlayEnumerateA    @2
+    DirectPlayEnumerateW    @3
+    DirectPlayLobbyCreateA  @4
+    DirectPlayLobbyCreateW  @5
+    gdwDPlaySPRefCount      @6 DATA
+    DirectPlayEnumerate     @9
+    DllCanUnloadNow         PRIVATE
+    DllGetClassObject       PRIVATE
