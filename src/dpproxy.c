@@ -16,10 +16,8 @@
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
-#include <intrin.h>
 #include "h2list.h"
-
-#pragma intrinsic(_ReturnAddress)
+#include "seh.h"
 
 /* case-insensitive strstr */
 static const char* StrStrIA_(const char* hay, const char* needle)
@@ -563,12 +561,8 @@ static BOOL h2_exe_ok(void)
     if (!checked)
     {
         checked = 1;
-        __try
-        {
-            ok = is_heroes2() && GetModuleHandleA(NULL) == (HMODULE)0x00400000 &&
-                 h2_hash((void*)H2_MSGBOX, 9) == 0xC8F8BEDA50B72AF5ull;
-        }
-        __except (EXCEPTION_EXECUTE_HANDLER) { ok = 0; }
+        ok = is_heroes2() && GetModuleHandleA(NULL) == (HMODULE)0x00400000 &&
+             h2_hash((void*)H2_MSGBOX, 9) == 0xC8F8BEDA50B72AF5ull;
         if (is_heroes2())
             LOG("HoMM2: %s", ok ? "known HEROES2W.EXE, menu extras enabled" : "unknown HEROES2W.EXE build, menu extras off");
     }
@@ -673,16 +667,15 @@ static void h2_pretty(const char* in, char* out, size_t size)
 
 static BOOL h2_ask(const char* text)
 {
-    __try
-    {
+    volatile BOOL yes = TRUE;
+    SEH_TRY
         ((H2MSGBOXPROC)H2_MSGBOX)(text, 2, -1, -1, -1, 0, -1, 0, -1, 0);
-        return *(int*)(*(BYTE**)H2_SCREEN_OBJ + 0x5A) == H2_YES;
-    }
-    __except (EXCEPTION_EXECUTE_HANDLER)
-    {
+        yes = *(int*)(*(BYTE**)H2_SCREEN_OBJ + 0x5A) == H2_YES;
+    SEH_EXCEPT
         LOG("HoMM2: exception in the message box");
-        return TRUE;
-    }
+        yes = TRUE;
+    SEH_END
+    return yes;
 }
 
 /* Returns the chosen index, or -1 to leave the enumeration alone. */

@@ -1,8 +1,15 @@
 # dpwebsp: LAN play for DirectPlay games, made for Heroes of Might and Magic II
 
-Modern Windows can no longer run HoMM2's network game: DirectPlay's IPX
-provider is gone, so the game's IPX option fails. This project brings network
-play back over a normal network, in three parts:
+HoMM2's network game still works on modern Windows through its TCP/IP
+option, but that needs every guest to know and type the host's IP address.
+The game's other option, IPX through DirectPlay, found games by itself: guests
+saw the games on the network and picked one. Windows no longer has an IPX
+provider, so that option fails.
+
+dpwebsp brings that convenience back over a normal network: guests search,
+see the games that answer, and join one, with no IP address needed. (Typing
+an address still works, e.g. for a host on another network.) It has three
+parts:
 
 - **`dpwebsp.dll`**: a DirectPlay *service provider*, the plug-in DirectPlay
   uses for one kind of connection. It carries the game over your LAN: guests
@@ -31,6 +38,25 @@ or Release). DirectPlay is 32-bit only. The output goes to `bin\Debug` or
 | `dplayx.dll`, `dplay.dll` | dpproxy, the same file under both names |
 | `dptest.exe` | the test tool |
 | `dpwsockx.dll` | a copy of `dpwebsp.dll`, only for `dptest ... ipx` (see below); not needed in the game folder |
+
+### Without Visual Studio (GCC)
+
+The `Makefile` builds the same files with GCC (MinGW-w64), into `bin\gcc`.
+On Windows, use the **x86** edition of
+[w64devkit](https://github.com/skeeto/w64devkit), a free, portable GCC kit:
+unpack it, then in this folder run
+
+```
+<w64devkit>in\make.exe
+```
+
+From Linux, with the i686 MinGW-w64 cross compiler: `make CROSS=i686-w64-mingw32-`.
+`homm2-modern`'s `build.ps1` downloads w64devkit and builds every component
+this way.
+
+Both compilers build the same code. Where the HoMM2 code guards a call into
+the game against crashes (`src/seh.h`), MSVC uses `__try`/`__except` and GCC
+a vectored exception handler.
 
 ## Install (on every PC)
 

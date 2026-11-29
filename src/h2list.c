@@ -16,6 +16,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "h2list.h"
+#include "seh.h"
 
 #define H2_GAME_HWND      0x005136E8
 #define H2_CURSOR_OBJ     0x00523100
@@ -49,19 +50,68 @@ typedef int   (WINAPI *H2SHOWCURSORPROC)(BOOL);
 
 static void nolog(const char* fmt, ...) { (void)fmt; }
 
+#ifndef _MSC_VER
+/* ---- SEH_TRY for GCC (seh.h) ---------------------------------------------
+   A vectored exception handler sees a crash before anything else. If the
+   crashing thread is inside an SEH_TRY block, it jumps back to that block's
+   SEH_EXCEPT part, and the thread's SEH chain (which the crash may have
+   left deeper inside the game's frames) is put back as it was. */
+#if defined(__GNUC__) && !defined(__clang__)
+#define SEH_THREAD __thread
+#else
+#define SEH_THREAD __declspec(thread)
+#endif
+static SEH_THREAD SEHFRAME* t_seh_top;
+
+static LONG CALLBACK seh_handler(EXCEPTION_POINTERS* e)
+{
+    SEHFRAME* f = t_seh_top;
+    switch (e->ExceptionRecord->ExceptionCode)
+    {
+    case EXCEPTION_ACCESS_VIOLATION:
+    case EXCEPTION_ILLEGAL_INSTRUCTION:
+    case EXCEPTION_PRIV_INSTRUCTION:
+    case EXCEPTION_INT_DIVIDE_BY_ZERO:
+    case EXCEPTION_DATATYPE_MISALIGNMENT:
+    case EXCEPTION_ARRAY_BOUNDS_EXCEEDED:
+    case EXCEPTION_IN_PAGE_ERROR:
+        if (f)
+            __builtin_longjmp(f->jb, 1);
+        break;
+    }
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+void seh_enter(SEHFRAME* f)
+{
+    f->seh_list = ((NT_TIB*)NtCurrentTeb())->ExceptionList;
+    f->prev = t_seh_top;
+    t_seh_top = f;
+    f->veh = AddVectoredExceptionHandler(1, seh_handler);
+}
+
+void seh_leave(SEHFRAME* f)
+{
+    ((NT_TIB*)NtCurrentTeb())->ExceptionList = f->seh_list;
+    if (f->veh)
+        RemoveVectoredExceptionHandler(f->veh);
+    t_seh_top = f->prev;
+}
+#endif
+
 unsigned __int64 h2_hash(const void* addr, size_t n)
 {
-    unsigned __int64 h = 0xCBF29CE484222325ull;
-    __try
-    {
+    volatile unsigned __int64 h = 0xCBF29CE484222325ull;
+    SEH_TRY
         const BYTE* p = addr;
         while (n--)
         {
             h ^= *p++;
             h *= 0x100000001B3ull;
         }
-    }
-    __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
+    SEH_EXCEPT
+        return 0;
+    SEH_END
     return h;
 }
 
@@ -86,17 +136,17 @@ static BOOL code_ok(void)
 
 BOOL h2list_available(H2LOGFN log)
 {
-    BOOL ok = FALSE;
+    volatile BOOL ok = FALSE;
     if (!log) log = nolog;
     if (!code_ok())
         return FALSE;
-    __try
-    {
+    SEH_TRY
         HWND game = *(HWND*)H2_GAME_HWND;
         ok = *(void**)H2_CURSOR_OBJ && *(void**)H2_SCREEN_OBJ && *(void**)H2_WINMGR &&
              game && IsWindow(game) && GetWindowThreadProcessId(game, NULL) == GetCurrentThreadId();
-    }
-    __except (EXCEPTION_EXECUTE_HANDLER) { ok = FALSE; }
+    SEH_EXCEPT
+        ok = FALSE;
+    SEH_END
     if (!ok)
         log("h2list: the game's list can't be shown here (thread %lu)", GetCurrentThreadId());
     return ok;
@@ -131,7 +181,8 @@ int h2list_choose(const char* title, const char* const* items, int n, int initia
 {
     static char names[H2_MAX_ITEMS][112];
     char dir[MAX_PATH], path[MAX_PATH], saved[260], old_title[14], new_title[14];
-    int made = 0, result = H2LIST_UNAVAILABLE, shown = 0;
+    int made = 0, shown = 0;
+    volatile int result = H2LIST_UNAVAILABLE;
     BYTE* req;
 
     if (!log) log = nolog;
@@ -183,8 +234,7 @@ int h2list_choose(const char* title, const char* const* items, int n, int initia
     memcpy(old_title, (void*)H2_TITLE_LOAD, sizeof(old_title));
     memset(new_title, 0, sizeof(new_title));
     snprintf(new_title, sizeof(new_title), "%s", title);
-    __try
-    {
+    SEH_TRY
         memcpy((void*)H2_TITLE_LOAD, new_title, sizeof(new_title));
         req = ((H2NEWPROC)H2_NEW)(H2_REQ_SIZE);
         if (req)
@@ -211,12 +261,10 @@ int h2list_choose(const char* title, const char* const* items, int n, int initia
             ((H2DELPROC)H2_DELETE)(req);
             result = sel;
         }
-    }
-    __except (EXCEPTION_EXECUTE_HANDLER)
-    {
+    SEH_EXCEPT
         log("h2list: exception in the game's list");
         result = H2LIST_UNAVAILABLE;
-    }
+    SEH_END
     memcpy((void*)H2_TITLE_LOAD, old_title, sizeof(old_title));
     strcpy((char*)H2_SAVENAME, saved);
 
@@ -249,7 +297,7 @@ static int cursor_show(void)
 BOOL h2ui_message(const char* text, H2LOGFN log)
 {
     static char buf[1024];             /* the game may keep or change the text */
-    BOOL ok = FALSE;
+    volatile BOOL ok = FALSE;
     int shown;
     if (!log) log = nolog;
     if (!h2list_available(log))
@@ -258,15 +306,12 @@ BOOL h2ui_message(const char* text, H2LOGFN log)
         return FALSE;
     snprintf(buf, sizeof(buf), "%s", text);
     shown = cursor_show();
-    __try
-    {
+    SEH_TRY
         ((H2MSGBOXPROC)H2_MSGBOX)(buf, 1, -1, -1, -1, 0, -1, 0, -1, 0);
         ok = TRUE;
-    }
-    __except (EXCEPTION_EXECUTE_HANDLER)
-    {
+    SEH_EXCEPT
         log("h2ui: exception in the game's message box");
-    }
+    SEH_END
     while (shown-- > 0)
         (*(H2SHOWCURSORPROC*)H2_IAT_SHOWCURSOR)(FALSE);
     return ok;

@@ -10,6 +10,7 @@
 #include "common.h"
 #include "resource.h"
 #include "h2list.h"
+#include "seh.h"
 
 typedef struct { char* addr; int len; } JOINCTX;
 
@@ -131,7 +132,7 @@ static BOOL h2_prompt_usable(void)
     char path[MAX_PATH] = { 0 };
     const char* name;
     HWND game;
-    BOOL ok = FALSE;
+    volatile BOOL ok = FALSE;
 
     GetModuleFileNameA(NULL, path, sizeof(path));
     name = strrchr(path, '\\');
@@ -139,8 +140,7 @@ static BOOL h2_prompt_usable(void)
     if (_stricmp(name, "HEROES2W.EXE") != 0 || GetModuleHandleA(NULL) != (HMODULE)0x00400000)
         return FALSE;
 
-    __try
-    {
+    SEH_TRY
         game = *(HWND*)H2_GAME_HWND;
         ok = h2_hash((void*)H2_PROMPT, 11) == 0x8B0E7FA4BB53417Eull &&
              *(void**)H2_CURSOR_OBJ != NULL &&
@@ -148,11 +148,9 @@ static BOOL h2_prompt_usable(void)
              game && IsWindow(game) &&
              /* the dialog runs the game's own message/redraw loop */
              GetWindowThreadProcessId(game, NULL) == GetCurrentThreadId();
-    }
-    __except (EXCEPTION_EXECUTE_HANDLER)
-    {
+    SEH_EXCEPT
         ok = FALSE;
-    }
+    SEH_END
     if (!ok)
         LOG("dialog: HoMM2 text box not usable here (thread %lu), using the window", GetCurrentThreadId());
     return ok;
